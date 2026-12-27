@@ -3,14 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Loading</title>
+  <title>漂浮機器人</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <main class="wrapper">
-    <p id="loading">Loading...</p>
+    <p id="loading">ROBOT INITIALIZING...</p>
+
+    <section class="robot-dialogue" aria-label="機器人自言自語">
+      <div class="dialogue-heading">
+        <span class="status-dot"></span>
+        <span>小機器人 · 待機中</span>
+      </div>
+      <p id="robot-line" aria-live="polite">嗯……我正在啟動，等我一下。</p>
+      <button id="robot-voice" type="button">開啟語音</button>
+    </section>
+
     <div id="robot-shadow" aria-hidden="true"></div>
   </main>
+
   <script src="https://cdn.jsdelivr.net/gh/Verlangieri/robot-animation@master/app/vendor/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/Verlangieri/robot-animation@master/app/vendor/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/Verlangieri/robot-animation@master/app/vendor/colladaLoader2.min.js"></script>
