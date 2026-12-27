@@ -127,11 +127,13 @@ class FallingRobot {
 
           this.mesh = new THREE.Object3D();
           const bounds = new THREE.Box3().setFromObject(this.models);
-          const center = bounds.getCenter(new THREE.Vector3());
-          this.modelSize = bounds.getSize(new THREE.Vector3());
+          // Three.js r79 uses center(target); getCenter/getSize are newer API names.
+          const center = new THREE.Vector3();
+          bounds.center(center);
+          this.modelSize = bounds.max.clone().sub(bounds.min);
 
           // Move the model geometry's center to the mesh pivot.
-          this.models.position.sub(center);
+          this.models.position.copy(center).multiplyScalar(-1);
           this.mesh.add(this.models);
           this.scene.add(this.mesh);
 
