@@ -25,6 +25,8 @@ class FallingRobot {
     this.thoughtTimer = null;
     this.typeTimer = null;
     this.lastThought = -1;
+    this.lastParentHitbox = null;
+    this.lastParentHitboxAt = 0;
     this.thoughts = [
       "嗯？這裡好像有新東西...",
       "讓我四處看看...",
@@ -414,8 +416,10 @@ class FallingRobot {
   }
 
   onRobotClick(event) {
-    event.preventDefault();
-    event.stopPropagation();
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
 
     // A line appears only as a direct response to clicking the robot.
     this.showNextThought();
@@ -442,6 +446,7 @@ class FallingRobot {
     const bounds = new THREE.Box3().setFromObject(this.mesh);
     if (bounds.isEmpty()) {
       this.hitTarget.style.display = "none";
+      this.sendParentHitbox(false);
       return;
     }
 
@@ -466,6 +471,7 @@ class FallingRobot {
 
     if (!visible.length) {
       this.hitTarget.style.display = "none";
+      this.sendParentHitbox(false);
       return;
     }
 
@@ -479,6 +485,7 @@ class FallingRobot {
 
     if (right <= left || bottom <= top) {
       this.hitTarget.style.display = "none";
+      this.sendParentHitbox(false);
       return;
     }
 
@@ -487,10 +494,20 @@ class FallingRobot {
     this.hitTarget.style.width = (right - left) + "px";
     this.hitTarget.style.height = (bottom - top) + "px";
     this.hitTarget.style.display = "block";
+
+    // The iframe remains click-through. The parent overlays a hitbox only here.
+    this.sendParentHitbox(true, left, top, right - left, bottom - top);
   }
 
   onParentMessage(event) {
-    if (event.source !== window.parent || !event.data || event.data.type !== "robot-pointer") return;
+    if (event.source !== window.parent || !event.data) return;
+
+    if (event.data.type === "robot-click") {
+      this.onRobotClick();
+      return;
+    }
+
+    if (event.data.type !== "robot-pointer") return;
     const x = Number(event.data.x);
     const y = Number(event.data.y);
     if (Number.isFinite(x) && Number.isFinite(y)) {
@@ -499,6 +516,37 @@ class FallingRobot {
         Math.max(0, Math.min(1, y))
       );
     }
+  }
+
+  sendParentHitbox(visible, left = 0, top = 0, width = 0, height = 0) {
+    if (window.parent === window) return;
+
+    const now = Date.now();
+    const next = {
+      visible,
+      left: Math.round(left),
+      top: Math.round(top),
+      width: Math.round(width),
+      height: Math.round(height)
+    };
+
+    const previous = this.lastParentHitbox;
+    const changed = !previous ||
+      previous.visible !== next.visible ||
+      Math.abs(previous.left - next.left) >= 2 ||
+      Math.abs(previous.top - next.top) >= 2 ||
+      Math.abs(previous.width - next.width) >= 2 ||
+      Math.abs(previous.height - next.height) >= 2;
+
+    if (!changed && now - this.lastParentHitboxAt < 100) return;
+
+    window.parent.postMessage({
+      type: "robot-hitbox",
+      ...next
+    }, "*");
+
+    this.lastParentHitbox = next;
+    this.lastParentHitboxAt = now;
   }
 
   onResize() {
