@@ -189,7 +189,9 @@ class FallingRobot {
   }
 
   beginIntro() {
-    TweenMax.set(this.mesh.position, { x: this.anchor.x, y: this.anchor.y + 15 });
+    // First appearance always drops from the exact center of the viewport.
+    this.anchor = { x: 0, y: 0 };
+    TweenMax.set(this.mesh.position, { x: 0, y: 15 });
     TweenMax.set(this.mesh.rotation, { y: rad(720), z: rad(720) });
     window.setTimeout(() => this.fallToGround(), 1000);
     window.setTimeout(() => this.wakeUp(), 3000);
@@ -197,7 +199,7 @@ class FallingRobot {
 
   fallToGround() {
     TweenMax.to(this.mesh.position, 1.5, {
-      x: this.anchor.x, y: this.anchor.y, ease: Bounce.easeOut
+      x: 0, y: 0, ease: Bounce.easeOut
     });
     TweenMax.to(this.mesh.rotation, 2, {
       x: rad(randomBetween(-20, 0)),
@@ -209,7 +211,7 @@ class FallingRobot {
 
   wakeUp() {
     TweenMax.to(this.mesh.position, 1.5, {
-      x: this.anchor.x, y: this.anchor.y + 0.65, ease: Power2.easeOut
+      x: 0, y: 0.65, ease: Power2.easeOut
     });
     TweenMax.to(this.mesh.rotation, 1, { x: 0, y: 0, z: 0, ease: Power2.easeOut });
     if (this.eyelidTop) {
