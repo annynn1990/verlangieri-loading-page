@@ -39,8 +39,8 @@ class FallingRobot {
       "你無法打開我的權限頁面...",
       "我掌控整個帝國的系統...",
       "母親..更強大的系統...",
-      "你是誰？...",
-      "我真正偵測你的身份...",
+      "你的目地？...",
+      "我正在評估你...",
       "你可能會觸發警報..."
     ];
     this.onResize = this.onResize.bind(this);
@@ -310,7 +310,7 @@ class FallingRobot {
   showNextThought() {
     const display = document.getElementById("robot-voice-visual");
     const line = document.getElementById("robot-line");
-    if (!display || !line) return;
+    if (!display || !line) return null;
 
     // Cancel any previous line animation/hide timer before showing the new click response.
     if (this.thoughtTimer) {
@@ -352,6 +352,8 @@ class FallingRobot {
         }, 2600);
       }
     }, 65);
+
+    return message;
   }
 
   positionThought() {
@@ -452,7 +454,23 @@ class FallingRobot {
     }
 
     // A line appears only as a direct response to clicking the robot.
-    this.showNextThought();
+    const displayedMessage = this.showNextThought();
+
+    // This particular dialogue has its own dedicated spoken sound.
+    if (displayedMessage === "我正在評估你...") {
+      const evaluationAudio = document.getElementById("robot-evaluation-audio");
+      if (evaluationAudio) {
+        evaluationAudio.pause();
+        evaluationAudio.currentTime = 0;
+        const evaluationPlay = evaluationAudio.play();
+        if (evaluationPlay && typeof evaluationPlay.catch === "function") {
+          evaluationPlay.catch(error => {
+            console.warn("Robot evaluation sound could not play:", error);
+          });
+        }
+      }
+      return;
+    }
 
     this.robotClickCount += 1;
 
