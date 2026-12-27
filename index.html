@@ -14,10 +14,43 @@
       <div class="voice-trace" aria-hidden="true"><span></span></div>
     </div>
     <div id="robot-shadow" aria-hidden="true"></div>
+    <audio id="robot-startup-audio" preload="auto" src="https://files.catbox.moe/pfk3eb.mp3"></audio>
   </main>
   <script src="https://cdn.jsdelivr.net/gh/Verlangieri/robot-animation@master/app/vendor/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/Verlangieri/robot-animation@master/app/vendor/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/Verlangieri/robot-animation@master/app/vendor/colladaLoader2.min.js"></script>
   <script src="./robot.js"></script>
+  <script>
+  (() => {
+    const audio = document.getElementById("robot-startup-audio");
+    if (!audio) return;
+    audio.volume = 0.9;
+    let hasStarted = false;
+    const playStartup = () => {
+      if (hasStarted) return;
+      const attempt = audio.play();
+      if (attempt && typeof attempt.then === "function") {
+        attempt.then(() => {
+          hasStarted = true;
+        }).catch(() => {
+          if (window.parent !== window) {
+            window.parent.postMessage({ type: "robot-audio-autoplay-blocked" }, "*");
+          } else {
+            const unlock = () => {
+              if (hasStarted) return;
+              audio.play().then(() => { hasStarted = true; }).catch(() => {});
+            };
+            window.addEventListener("pointerdown", unlock, { once: true, capture: true });
+            window.addEventListener("keydown", unlock, { once: true, capture: true });
+            window.addEventListener("touchstart", unlock, { once: true, capture: true });
+          }
+        });
+      } else {
+        hasStarted = true;
+      }
+    };
+    window.addEventListener("load", () => window.setTimeout(playStartup, 250), { once: true });
+  })();
+  </script>
 </body>
 </html>
