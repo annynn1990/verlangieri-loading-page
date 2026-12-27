@@ -30,9 +30,7 @@
       if (hasStarted) return;
       const attempt = audio.play();
       if (attempt && typeof attempt.then === "function") {
-        attempt.then(() => {
-          hasStarted = true;
-        }).catch(() => {
+        attempt.then(() => { hasStarted = true; }).catch(() => {
           if (window.parent !== window) {
             window.parent.postMessage({ type: "robot-audio-autoplay-blocked" }, "*");
           } else {
@@ -49,6 +47,11 @@
         hasStarted = true;
       }
     };
+    window.addEventListener("message", event => {
+      if (event.source === window.parent && event.data && event.data.type === "robot-audio-unlock") {
+        playStartup();
+      }
+    });
     window.addEventListener("load", () => window.setTimeout(playStartup, 250), { once: true });
   })();
   </script>
