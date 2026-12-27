@@ -347,23 +347,39 @@ class FallingRobot {
   positionThought() {
     const display = document.getElementById("robot-voice-visual");
     const shadow = document.getElementById("robot-shadow");
-    if (!this.mesh || !display) return;
-    const point = this.mesh.position.clone();
-    point.y += 3;
-    point.project(this.camera);
-    const robotX = (point.x * 0.5 + 0.5) * this.width;
-    const robotY = (-point.y * 0.5 + 0.5) * this.height;
+    if (!this.mesh || !display || !this.camera) return;
+
+    // Project the actual top of the moving robot so the text stays directly above its head.
+    this.mesh.updateMatrixWorld(true);
+    this.camera.updateMatrixWorld(true);
+    const robotBounds = new THREE.Box3().setFromObject(this.mesh);
+    const topCenter = new THREE.Vector3(
+      (robotBounds.min.x + robotBounds.max.x) / 2,
+      robotBounds.max.y,
+      (robotBounds.min.z + robotBounds.max.z) / 2
+    );
+    topCenter.project(this.camera);
+
+    const robotTopX = (topCenter.x * 0.5 + 0.5) * this.width;
+    const robotTopY = (-topCenter.y * 0.5 + 0.5) * this.height;
     const box = display.getBoundingClientRect();
-    // Keep the tiny thought text beside the robot, around its body height.
-    let left = robotX > this.width * 0.58 ? robotX - box.width - 22 : robotX + 22;
-    let top = robotY - box.height * 0.5;
+
+    // Center the line above the robot, with a small clear gap.
+    let left = robotTopX - box.width / 2;
+    let top = robotTopY - box.height - 14;
     left = Math.max(12, Math.min(this.width - box.width - 12, left));
-    top = Math.max(12, Math.min(this.height - box.height - 12, top));
+    top = Math.max(8, Math.min(this.height - box.height - 8, top));
+
     display.style.left = left + "px";
     display.style.top = top + "px";
+
     if (shadow) {
-      shadow.style.left = (robotX - 62) + "px";
-      shadow.style.top = (robotY + 38) + "px";
+      const center = this.mesh.position.clone();
+      center.project(this.camera);
+      const centerX = (center.x * 0.5 + 0.5) * this.width;
+      const centerY = (-center.y * 0.5 + 0.5) * this.height;
+      shadow.style.left = (centerX - 62) + "px";
+      shadow.style.top = (centerY + 38) + "px";
     }
   }
 
