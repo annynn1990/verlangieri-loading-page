@@ -49,14 +49,20 @@ body {
   display: inline;
   margin: 0;
   padding: 0;
-  color: rgba(255, 255, 255, .92);
+  color: #fff;
   background: transparent;
   border: 0;
   box-shadow: none;
   font: 400 7px/1.35 "Microsoft JhengHei", "Noto Sans TC", sans-serif;
   letter-spacing: 0;
   overflow-wrap: anywhere;
-  text-shadow: none;
+  -webkit-text-stroke: .65px #000;
+  paint-order: stroke fill;
+  text-shadow:
+    .5px 0 #000,
+    -.5px 0 #000,
+    0 .5px #000,
+    0 -.5px #000;
 }
 
 #robot-shadow {
@@ -81,6 +87,7 @@ body {
 
   #robot-line {
     font-size: 6px;
+    -webkit-text-stroke: .55px #000;
   }
 }
 
