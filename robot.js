@@ -48,6 +48,9 @@ class FallingRobot {
 
     this.scene = new THREE.Scene();
     this.mouse = new THREE.Vector2(0, 0);
+    this.raycaster = new THREE.Raycaster();
+    this.onRobotClick = this.onRobotClick.bind(this);
+    window.addEventListener("click", this.onRobotClick, true);
     this.createRenderer();
     this.createCamera();
     this.createLights();
@@ -403,6 +406,26 @@ class FallingRobot {
       event.clientX / window.innerWidth,
       event.clientY / window.innerHeight
     );
+  }
+
+  onRobotClick(event) {
+    if (!this.mesh || !this.models) return;
+
+    // Raycast against the robot only; clicks elsewhere remain untouched.
+    const pointer = new THREE.Vector2(
+      (event.clientX / this.width) * 2 - 1,
+      -(event.clientY / this.height) * 2 + 1
+    );
+    this.raycaster.setFromCamera(pointer, this.camera);
+    const hits = this.raycaster.intersectObject(this.mesh, true);
+    if (!hits.length) return;
+
+    const audio = document.getElementById("robot-click-audio");
+    if (!audio) return;
+    audio.currentTime = 0;
+    audio.play().catch(error => {
+      console.warn("Robot click sound could not play:", error);
+    });
   }
 
   onParentMessage(event) {
