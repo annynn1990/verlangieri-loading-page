@@ -26,16 +26,16 @@ class FallingRobot {
     this.typeTimer = null;
     this.lastThought = -1;
     this.thoughts = [
-      "嗯？這裡好像有新東西。",
-      "讓我四處看看……",
-      "今天的網頁真熱鬧。",
-      "巡邏中，請不要打擾一台認真的機器人。",
-      "咦，我是不是又飄遠了？",
-      "保持平衡……左邊一點，再右邊一點。",
-      "目前一切正常，繼續探索。",
-      "我剛剛看到什麼了？再飛近一點。",
-      "休息一下，再出發！",
-      "嗶——探索模式運作良好。"
+      "嗯？這裡好像有新東西...",
+      "讓我四處看看...",
+      "今天的網頁真熱鬧...",
+      "巡邏中，請不要打擾一台認真的機器人...",
+      "咦，我是不是又飄遠了...",
+      "保持平衡...左邊一點，再右邊一點...",
+      "目前一切正常，繼續探索...",
+      "我剛剛看到什麼了？再飛近一點...",
+      "休息一下，再出發...",
+      "嗶——探索模式運作良好..."
     ];
     this.onResize = this.onResize.bind(this);
     this.onMouseMove = this.onMouseMove.bind(this);
@@ -252,7 +252,6 @@ class FallingRobot {
 
     window.setTimeout(() => {
       this.startWandering();
-      this.startThoughts();
     }, 1900);
   }
 
@@ -298,14 +297,21 @@ class FallingRobot {
     });
   }
 
-  startThoughts() {
-    this.thoughtTimer = window.setTimeout(() => this.showNextThought(), 1700);
-  }
-
   showNextThought() {
     const display = document.getElementById("robot-voice-visual");
     const line = document.getElementById("robot-line");
     if (!display || !line) return;
+
+    // Cancel any previous line animation/hide timer before showing the new click response.
+    if (this.thoughtTimer) {
+      window.clearTimeout(this.thoughtTimer);
+      this.thoughtTimer = null;
+    }
+    if (this.typeTimer) {
+      window.clearInterval(this.typeTimer);
+      this.typeTimer = null;
+    }
+
     let index = Math.floor(Math.random() * this.thoughts.length);
     if (index === this.lastThought) index = (index + 1) % this.thoughts.length;
     this.lastThought = index;
@@ -313,24 +319,23 @@ class FallingRobot {
     line.textContent = "";
     display.classList.add("is-visible", "is-typing");
     this.positionThought();
+
     let i = 0;
-    if (this.typeTimer) window.clearInterval(this.typeTimer);
     this.typeTimer = window.setInterval(() => {
       i += 1;
       line.textContent = message.slice(0, i);
       this.positionThought();
+
       if (i >= message.length) {
         window.clearInterval(this.typeTimer);
         this.typeTimer = null;
         display.classList.remove("is-typing");
         this.thoughtTimer = window.setTimeout(() => {
           display.classList.remove("is-visible");
-          this.thoughtTimer = window.setTimeout(
-            () => this.showNextThought(), randomBetween(2800, 5200)
-          );
-        }, randomBetween(2200, 3500));
+          this.thoughtTimer = null;
+        }, 2600);
       }
-    }, 75);
+    }, 65);
   }
 
   positionThought() {
@@ -411,6 +416,9 @@ class FallingRobot {
   onRobotClick(event) {
     event.preventDefault();
     event.stopPropagation();
+
+    // A line appears only as a direct response to clicking the robot.
+    this.showNextThought();
 
     const audio = document.getElementById("robot-click-audio");
     if (!audio) return;
