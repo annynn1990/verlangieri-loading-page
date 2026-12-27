@@ -89,3 +89,27 @@ body {
     transition: none;
   }
 }
+
+
+/* Invisible clickable area, positioned over the robot by robot.js. */
+#robot-hit-target {
+  position: fixed;
+  z-index: 3;
+  display: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#robot-hit-target:focus,
+#robot-hit-target:focus-visible {
+  outline: none;
+}
