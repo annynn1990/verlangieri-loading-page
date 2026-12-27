@@ -340,8 +340,9 @@ class FallingRobot {
     const robotX = (point.x * 0.5 + 0.5) * this.width;
     const robotY = (-point.y * 0.5 + 0.5) * this.height;
     const box = display.getBoundingClientRect();
-    let left = robotX > this.width * 0.55 ? robotX - box.width - 32 : robotX + 32;
-    let top = robotY - box.height - 12;
+    // Keep the tiny thought text beside the robot, around its body height.
+    let left = robotX > this.width * 0.58 ? robotX - box.width - 22 : robotX + 22;
+    let top = robotY - box.height * 0.5;
     left = Math.max(12, Math.min(this.width - box.width - 12, left));
     top = Math.max(12, Math.min(this.height - box.height - 12, top));
     display.style.left = left + "px";
