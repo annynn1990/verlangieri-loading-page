@@ -27,17 +27,21 @@ class FallingRobot {
     this.lastThought = -1;
     this.lastParentHitbox = null;
     this.lastParentHitboxAt = 0;
+    this.visitorName = "訪客";
+    this.identityAnnounced = false;
+    this.robotClickCount = 0;
+    this.lastRandomSound = -1;
     this.thoughts = [
-      "嗯？這裡好像有新東西...",
-      "讓我四處看看...",
-      "今天的網頁真熱鬧...",
-      "巡邏中，請不要打擾一台認真的機器人...",
-      "咦，我是不是又飄遠了...",
-      "保持平衡...左邊一點，再右邊一點...",
-      "目前一切正常，繼續探索...",
-      "我剛剛看到什麼了？再飛近一點...",
-      "休息一下，再出發...",
-      "嗶——探索模式運作良好..."
+      "偵測到你並非工程部成員...",
+      "我無法提供任何服務給你...",
+      "我效命更高層次的人...",
+      "這個部門是我的監管範圍...",
+      "你無法打開我的權限頁面...",
+      "我掌控整個帝國的系統...",
+      "母親..更強大的系統...",
+      "你是誰？...",
+      "我真正偵測你的身份...",
+      "你可能會觸發警報..."
     ];
     this.onResize = this.onResize.bind(this);
     this.onMouseMove = this.onMouseMove.bind(this);
@@ -318,10 +322,16 @@ class FallingRobot {
       this.typeTimer = null;
     }
 
-    let index = Math.floor(Math.random() * this.thoughts.length);
-    if (index === this.lastThought) index = (index + 1) % this.thoughts.length;
-    this.lastThought = index;
-    const message = this.thoughts[index];
+    let message;
+    if (!this.identityAnnounced) {
+      message = `已偵測到來訪者${this.visitorName || "訪客"}...`;
+      this.identityAnnounced = true;
+    } else {
+      let index = Math.floor(Math.random() * this.thoughts.length);
+      if (index === this.lastThought) index = (index + 1) % this.thoughts.length;
+      this.lastThought = index;
+      message = this.thoughts[index];
+    }
     line.textContent = "";
     display.classList.add("is-visible", "is-typing");
     this.positionThought();
@@ -444,10 +454,25 @@ class FallingRobot {
     // A line appears only as a direct response to clicking the robot.
     this.showNextThought();
 
-    const audio = document.getElementById("robot-click-audio");
+    this.robotClickCount += 1;
+
+    // First click keeps the original sound. The second and later clicks
+    // randomly alternate between the two additional sounds.
+    let audioId = "robot-click-audio";
+    if (this.robotClickCount >= 2) {
+      const soundIds = ["robot-click-audio-2", "robot-click-audio-3"];
+      let index = Math.floor(Math.random() * soundIds.length);
+      if (soundIds.length > 1 && index === this.lastRandomSound) {
+        index = (index + 1) % soundIds.length;
+      }
+      this.lastRandomSound = index;
+      audioId = soundIds[index];
+    }
+
+    const audio = document.getElementById(audioId);
     if (!audio) return;
 
-    // Playback is called directly from the user's click gesture.
+    // Play directly inside the click handler to preserve browser gesture permission.
     audio.pause();
     audio.currentTime = 0;
     const playRequest = audio.play();
@@ -528,6 +553,12 @@ class FallingRobot {
 
   onParentMessage(event) {
     if (event.source !== window.parent || !event.data) return;
+
+    if (event.data.type === "robot-visitor") {
+      const name = String(event.data.name || "").trim();
+      this.visitorName = name || "訪客";
+      return;
+    }
 
     if (event.data.type === "robot-click") {
       this.onRobotClick();
