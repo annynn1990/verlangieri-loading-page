@@ -110,6 +110,9 @@ class FallingRobot {
         this.mesh = new THREE.Object3D();
         this.box = new THREE.Box3().setFromObject(this.models);
         this.box.center(this.models.position);
+        // Match the original CodePen's invisible floor height and landing calculation.
+        this.ground = { position: { y: -7 } };
+        this.landingHeight = this.ground.position.y + this.box.max.y / 2;
         this.models.position.multiplyScalar(-1);
 
         this.anchor = { x: 0, y: 0 };
@@ -205,7 +208,7 @@ class FallingRobot {
   fallToGround() {
     TweenMax.to(this.mesh.position, 1.5, {
       x: 0,
-      y: 0,
+      y: this.landingHeight,
       ease: Bounce.easeOut
     });
     TweenMax.to(this.mesh.rotation, 2, {
@@ -220,9 +223,10 @@ class FallingRobot {
   }
 
   wakeUp() {
+    // Return to the original CodePen's centered hover height after landing.
     TweenMax.to(this.mesh.position, 1.5, {
       x: 0,
-      y: 0.65,
+      y: this.motion.flyingHeight,
       ease: Power2.easeOut
     });
     TweenMax.to(this.mesh.rotation, 1, { x: 0, y: 0, z: 0, ease: Power2.easeOut });
