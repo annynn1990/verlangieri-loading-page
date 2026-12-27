@@ -1,4 +1,4 @@
-/* Original 3D robot model and animation, adapted for a transparent page. */
+/* Original 3D robot model and animation, adapted for a transparent full-screen overlay. */
 const ROBOT_ASSET_BASE = "https://cdn.jsdelivr.net/gh/Verlangieri/robot-animation@master/app/";
 
 const rad = value => value * Math.PI / 180;
@@ -20,12 +20,15 @@ class FallingRobot {
       flying: true
     };
     this.started = false;
+    this.anchor = { x: 0, y: 0 };
     this.onResize = this.onResize.bind(this);
     this.onMouseMove = this.onMouseMove.bind(this);
+    this.onParentMessage = this.onParentMessage.bind(this);
     this.render = this.render.bind(this);
 
     window.addEventListener("resize", this.onResize);
     window.addEventListener("mousemove", this.onMouseMove);
+    window.addEventListener("message", this.onParentMessage);
 
     this.scene = new THREE.Scene();
     this.mouse = new THREE.Vector2(0, 0);
@@ -51,6 +54,18 @@ class FallingRobot {
   createCamera() {
     this.camera = new THREE.PerspectiveCamera(45, this.width / this.height, 0.1, 1000);
     this.camera.position.set(0, 1, 27);
+  }
+
+  getCornerAnchor() {
+    const distance = this.camera.position.distanceTo(new THREE.Vector3(0, 0, 0));
+    const visibleHeight = 2 * Math.tan(rad(this.camera.fov / 2)) * distance;
+    const visibleWidth = visibleHeight * this.width / this.height;
+
+    // Keep the robot around 83% across and 77% down the viewport.
+    return {
+      x: visibleWidth * 0.33,
+      y: -visibleHeight * 0.27
+    };
   }
 
   createLights() {
@@ -81,6 +96,8 @@ class FallingRobot {
         this.box.center(this.models.position);
         this.models.position.multiplyScalar(-1);
 
+        this.anchor = this.getCornerAnchor();
+        this.mesh.position.set(this.anchor.x, this.anchor.y + 15, 0);
         this.mesh.add(this.models);
         this.scene.add(this.mesh);
 
@@ -162,7 +179,7 @@ class FallingRobot {
     const loading = document.getElementById("loading");
     if (loading) TweenMax.to(loading, 0.5, { opacity: 0, ease: Power2.easeOut });
 
-    TweenMax.set(this.mesh.position, { y: 15 });
+    TweenMax.set(this.mesh.position, { x: this.anchor.x, y: this.anchor.y + 15 });
     TweenMax.set(this.mesh.rotation, { y: rad(720), z: rad(720) });
 
     window.setTimeout(() => this.fallToGround(), 1000);
@@ -170,9 +187,9 @@ class FallingRobot {
   }
 
   fallToGround() {
-    const floorY = -7;
     TweenMax.to(this.mesh.position, 1.5, {
-      y: floorY + this.box.max.y / 2,
+      x: this.anchor.x,
+      y: this.anchor.y,
       ease: Bounce.easeOut
     });
     TweenMax.to(this.mesh.rotation, 2, {
@@ -187,7 +204,11 @@ class FallingRobot {
   }
 
   wakeUp() {
-    TweenMax.to(this.mesh.position, 1.5, { y: this.motion.flyingHeight, ease: Power2.easeOut });
+    TweenMax.to(this.mesh.position, 1.5, {
+      x: this.anchor.x,
+      y: this.anchor.y + 0.65,
+      ease: Power2.easeOut
+    });
     TweenMax.to(this.mesh.rotation, 1, { x: 0, y: 0, z: 0, ease: Power2.easeOut });
 
     if (this.eyelidTop) {
@@ -245,10 +266,29 @@ class FallingRobot {
     });
   }
 
-  onMouseMove(event) {
-    this.mouse.x = event.clientX / window.innerWidth * 2 - 1;
-    this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+  setPointerPosition(normalizedX, normalizedY) {
+    this.mouse.x = normalizedX * 2 - 1;
+    this.mouse.y = -(normalizedY * 2) + 1;
     this.followMouse();
+  }
+
+  onMouseMove(event) {
+    this.setPointerPosition(
+      event.clientX / window.innerWidth,
+      event.clientY / window.innerHeight
+    );
+  }
+
+  onParentMessage(event) {
+    if (event.source !== window.parent || !event.data || event.data.type !== "robot-pointer") return;
+    const x = Number(event.data.x);
+    const y = Number(event.data.y);
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      this.setPointerPosition(
+        Math.max(0, Math.min(1, x)),
+        Math.max(0, Math.min(1, y))
+      );
+    }
   }
 
   onResize() {
@@ -257,6 +297,14 @@ class FallingRobot {
     this.renderer.setSize(this.width, this.height);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
+
+    if (this.mesh) {
+      this.anchor = this.getCornerAnchor();
+      this.mesh.position.x = this.anchor.x;
+      if (this.parameters && this.parameters.introComplete) {
+        this.mesh.position.y = this.anchor.y + 0.65;
+      }
+    }
   }
 
   showError(error) {
