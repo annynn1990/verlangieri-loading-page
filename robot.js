@@ -141,8 +141,8 @@ class FallingRobot {
         if (this.body && this.body.children && this.body.children[3]) {
           this.body.children[3].castShadow = true;
         }
-        // The model's local offset is not its world-space center; aim the camera at the scene origin.
-        this.camera.lookAt(new THREE.Vector3(0, 0, 0));
+        // Preserve the source demo's camera target: the model is offset around its own pivot.
+        this.camera.lookAt(this.models.position);
         this.parameters = {
           introComplete: false,
           coefficient: 0,
