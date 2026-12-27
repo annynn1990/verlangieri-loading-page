@@ -122,7 +122,9 @@ class FallingRobot {
         this.models.position.multiplyScalar(-1);
 
         this.anchor = { x: 0, y: 0 };
-        this.mesh.position.set(0, 0, 0);
+        // Keep the model hidden while textures load; never expose it at the screen center.
+        this.mesh.position.set(0, 15, 0);
+        this.mesh.visible = false;
         this.mesh.add(this.models);
         this.scene.add(this.mesh);
 
@@ -204,8 +206,10 @@ class FallingRobot {
     const loading = document.getElementById("loading");
     if (loading) TweenMax.to(loading, 0.5, { opacity: 0, ease: Power2.easeOut });
 
+    // Set the off-screen starting pose before revealing the model.
     TweenMax.set(this.mesh.position, { x: 0, y: 15 });
     TweenMax.set(this.mesh.rotation, { y: rad(720), z: rad(720) });
+    this.mesh.visible = true;
 
     window.setTimeout(() => this.fallToGround(), 1000);
     window.setTimeout(() => this.wakeUp(), 3000);
@@ -440,6 +444,13 @@ class FallingRobot {
 
   updateRobotHitTarget() {
     if (!this.hitTarget || !this.mesh || !this.camera) return;
+
+    // Do not publish or expose a clickable region while the robot is hidden.
+    if (!this.mesh.visible) {
+      this.hitTarget.style.display = "none";
+      this.sendParentHitbox(false);
+      return;
+    }
 
     this.scene.updateMatrixWorld(true);
     this.camera.updateMatrixWorld(true);
