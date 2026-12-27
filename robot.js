@@ -141,7 +141,8 @@ class FallingRobot {
         if (this.body && this.body.children && this.body.children[3]) {
           this.body.children[3].castShadow = true;
         }
-        this.camera.lookAt(this.models.position);
+        // The model's local offset is not its world-space center; aim the camera at the scene origin.
+        this.camera.lookAt(new THREE.Vector3(0, 0, 0));
         this.parameters = {
           introComplete: false,
           coefficient: 0,
@@ -393,8 +394,10 @@ class FallingRobot {
 
   showError(error) {
     console.error("3D robot failed to load:", error);
+    const display = document.getElementById("robot-voice-visual");
     const line = document.getElementById("robot-line");
-    if (line) line.textContent = "機器人暫時無法載入。";
+    if (line) line.textContent = "機器人暫時無法載入，請檢查模型資源。";
+    if (display) display.classList.add("is-visible");
   }
 
   render() {
