@@ -48,9 +48,9 @@ class FallingRobot {
 
     this.scene = new THREE.Scene();
     this.mouse = new THREE.Vector2(0, 0);
-    this.raycaster = new THREE.Raycaster();
+    this.hitTarget = document.getElementById("robot-hit-target");
     this.onRobotClick = this.onRobotClick.bind(this);
-    window.addEventListener("click", this.onRobotClick, true);
+    if (this.hitTarget) this.hitTarget.addEventListener("click", this.onRobotClick);
     this.createRenderer();
     this.createCamera();
     this.createLights();
@@ -409,23 +409,76 @@ class FallingRobot {
   }
 
   onRobotClick(event) {
-    if (!this.mesh || !this.models) return;
-
-    // Raycast against the robot only; clicks elsewhere remain untouched.
-    const pointer = new THREE.Vector2(
-      (event.clientX / this.width) * 2 - 1,
-      -(event.clientY / this.height) * 2 + 1
-    );
-    this.raycaster.setFromCamera(pointer, this.camera);
-    const hits = this.raycaster.intersectObject(this.mesh, true);
-    if (!hits.length) return;
+    event.preventDefault();
+    event.stopPropagation();
 
     const audio = document.getElementById("robot-click-audio");
     if (!audio) return;
+
+    // Playback is called directly from the user's click gesture.
+    audio.pause();
     audio.currentTime = 0;
-    audio.play().catch(error => {
-      console.warn("Robot click sound could not play:", error);
-    });
+    const playRequest = audio.play();
+    if (playRequest && typeof playRequest.catch === "function") {
+      playRequest.catch(error => {
+        console.warn("Robot click sound could not play:", error);
+      });
+    }
+  }
+
+  updateRobotHitTarget() {
+    if (!this.hitTarget || !this.mesh || !this.camera) return;
+
+    this.scene.updateMatrixWorld(true);
+    this.camera.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(this.mesh);
+    if (bounds.isEmpty()) {
+      this.hitTarget.style.display = "none";
+      return;
+    }
+
+    const corners = [
+      new THREE.Vector3(bounds.min.x, bounds.min.y, bounds.min.z),
+      new THREE.Vector3(bounds.min.x, bounds.min.y, bounds.max.z),
+      new THREE.Vector3(bounds.min.x, bounds.max.y, bounds.min.z),
+      new THREE.Vector3(bounds.min.x, bounds.max.y, bounds.max.z),
+      new THREE.Vector3(bounds.max.x, bounds.min.y, bounds.min.z),
+      new THREE.Vector3(bounds.max.x, bounds.min.y, bounds.max.z),
+      new THREE.Vector3(bounds.max.x, bounds.max.y, bounds.min.z),
+      new THREE.Vector3(bounds.max.x, bounds.max.y, bounds.max.z)
+    ];
+
+    const projected = corners.map(point => point.project(this.camera));
+    const visible = projected.filter(point =>
+      Number.isFinite(point.x) &&
+      Number.isFinite(point.y) &&
+      Number.isFinite(point.z) &&
+      point.z >= -1 && point.z <= 1
+    );
+
+    if (!visible.length) {
+      this.hitTarget.style.display = "none";
+      return;
+    }
+
+    const screenX = visible.map(point => (point.x * 0.5 + 0.5) * this.width);
+    const screenY = visible.map(point => (-point.y * 0.5 + 0.5) * this.height);
+    const padding = 16;
+    const left = Math.max(0, Math.min(...screenX) - padding);
+    const top = Math.max(0, Math.min(...screenY) - padding);
+    const right = Math.min(this.width, Math.max(...screenX) + padding);
+    const bottom = Math.min(this.height, Math.max(...screenY) + padding);
+
+    if (right <= left || bottom <= top) {
+      this.hitTarget.style.display = "none";
+      return;
+    }
+
+    this.hitTarget.style.left = left + "px";
+    this.hitTarget.style.top = top + "px";
+    this.hitTarget.style.width = (right - left) + "px";
+    this.hitTarget.style.height = (bottom - top) + "px";
+    this.hitTarget.style.display = "block";
   }
 
   onParentMessage(event) {
@@ -468,6 +521,7 @@ class FallingRobot {
       this.updateFlight();
     }
     this.renderer.render(this.scene, this.camera);
+    this.updateRobotHitTarget();
     if (this.mesh && this.parameters && this.parameters.introComplete) {
       this.positionThought();
     }
