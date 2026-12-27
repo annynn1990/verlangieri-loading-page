@@ -66,6 +66,8 @@ class FallingRobot {
   createCamera() {
     this.camera = new THREE.PerspectiveCamera(45, this.width / this.height, 0.1, 1000);
     this.camera.position.set(0, 1, 27);
+    // The centered robot's pivot is the scene origin; keep the camera fixed there.
+    this.camera.lookAt(new THREE.Vector3(0, 0, 0));
   }
 
   getVisibleWorldSize() {
@@ -141,8 +143,6 @@ class FallingRobot {
         if (this.body && this.body.children && this.body.children[3]) {
           this.body.children[3].castShadow = true;
         }
-        // Preserve the source demo's camera target: the model is offset around its own pivot.
-        this.camera.lookAt(this.models.position);
         this.parameters = {
           introComplete: false,
           coefficient: 0,
