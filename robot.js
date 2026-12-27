@@ -66,8 +66,6 @@ class FallingRobot {
   createCamera() {
     this.camera = new THREE.PerspectiveCamera(45, this.width / this.height, 0.1, 1000);
     this.camera.position.set(0, 1, 27);
-    // The centered robot's pivot is the scene origin; keep the camera fixed there.
-    this.camera.lookAt(new THREE.Vector3(0, 0, 0));
   }
 
   getVisibleWorldSize() {
@@ -121,8 +119,10 @@ class FallingRobot {
         this.box = new THREE.Box3().setFromObject(this.models);
         this.box.center(this.models.position);
         this.models.position.multiplyScalar(-1);
+        // Match the original CodePen: its camera targets the translated model pivot.
+        this.camera.lookAt(this.models.position);
         this.anchor = this.getCornerAnchor();
-        this.mesh.position.set(this.anchor.x, this.anchor.y + 15, 0);
+        this.mesh.position.set(0, 0, 0);
         this.mesh.add(this.models);
         this.scene.add(this.mesh);
         this.eye = this.models.getObjectByName("Eye");
