@@ -111,7 +111,8 @@ class FallingRobot {
         this.box = new THREE.Box3().setFromObject(this.models);
         this.box.center(this.models.position);
         // Match the original CodePen's invisible floor height and landing calculation.
-        this.ground = { position: { y: -7 } };
+        // Place the invisible landing floor lower in the viewport, not near screen center.
+        this.ground = { position: { y: -9 } };
         this.landingHeight = this.ground.position.y + this.box.max.y / 2;
         this.models.position.multiplyScalar(-1);
 
