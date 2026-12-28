@@ -66,7 +66,7 @@ class FallingRobot {
 
   createRenderer() {
     this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(this.width, this.height);
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.shadowMap.enabled = true;
@@ -159,6 +159,12 @@ class FallingRobot {
           height: this.models.position.y
         };
 
+        // Start the intro as soon as the model is ready.
+        // Textures will be applied in the background as they arrive.
+        if (!this.started) {
+          this.started = true;
+          this.beginIntro();
+        }
         this.loadTextures();
       },
       undefined,
@@ -168,15 +174,8 @@ class FallingRobot {
 
   loadTextures() {
     const loader = new THREE.TextureLoader();
-    let loaded = 0;
-    const done = () => {
-      loaded += 1;
-      if (loaded === 2 && !this.started) {
-        this.started = true;
-        this.beginIntro();
-      }
-    };
 
+    // Load both textures in the background; neither blocks the intro animation.
     loader.load(
       ROBOT_ASSET_BASE + "obj/face.jpg",
       texture => {
@@ -185,10 +184,9 @@ class FallingRobot {
           this.lens.material.map = texture;
           this.lens.material.needsUpdate = true;
         }
-        done();
       },
       undefined,
-      error => { console.error("Robot face texture failed to load", error); done(); }
+      error => console.error("Robot face texture failed to load", error)
     );
 
     loader.load(
@@ -199,10 +197,9 @@ class FallingRobot {
           this.body.children[0].material.map = texture;
           this.body.children[0].material.needsUpdate = true;
         }
-        done();
       },
       undefined,
-      error => { console.error("Robot body texture failed to load", error); done(); }
+      error => console.error("Robot body texture failed to load", error)
     );
   }
 
@@ -661,4 +658,14 @@ class FallingRobot {
   }
 }
 
-window.addEventListener("load", () => new FallingRobot(), { once: true });
+function startFallingRobot() {
+  if (window.__fallingRobotStarted) return;
+  window.__fallingRobotStarted = true;
+  new FallingRobot();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startFallingRobot, { once: true });
+} else {
+  startFallingRobot();
+}
